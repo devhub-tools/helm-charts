@@ -28,11 +28,6 @@ tests:
             mode: verify
             caSecret: devhub-private-postgres-ca
             clientCertSecret: devhub-private-postgres-client-cert
-        proxy:
-          command: "cloudflared tunnel run"
-          instructions: "Run the command above to start the proxy"
-          tls:
-            secret: proxy-tls
 
       resources:
         requests:
@@ -117,3 +112,25 @@ tests:
           content:
             name: POOL_SIZE
             value: "40"
+
+  - it: should give a stopping pod 150 seconds, past Oban's 2 minute shutdown grace period
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 150
+
+  - it: should fall back to 150 when terminationGracePeriodSeconds is unset
+    set:
+      terminationGracePeriodSeconds: null
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 150
+
+  - it: should take a longer terminationGracePeriodSeconds
+    set:
+      terminationGracePeriodSeconds: 600
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 600

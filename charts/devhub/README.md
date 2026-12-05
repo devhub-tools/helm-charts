@@ -1,6 +1,6 @@
 # devhub
 
-![Version: 3.1.2](https://img.shields.io/badge/Version-3.1.2-informational?style=flag) ![AppVersion: v3.1.2](https://img.shields.io/badge/AppVersion-v3.1.2-informational?style=flag)
+![Version: 3.2.0](https://img.shields.io/badge/Version-3.2.0-informational?style=flag) ![AppVersion: v3.2.0](https://img.shields.io/badge/AppVersion-v3.2.0-informational?style=flag)
 
 Instructions for running self hosted install of Devhub/QueryDesk. Currently only k8s install is supported, reach out to support@querydesk.com if you would like additional methods supported.
 
@@ -14,7 +14,7 @@ Instructions for running self hosted install of Devhub/QueryDesk. Currently only
     |-----|-------------|
     | `CLOAK_KEY_V1` | A base64 encoded 32 byte random value. Used as an encryption key for field level encryption. |
     | `SECRET_KEY_BASE` | A base64 encoded 64 byte random value. Used for signing cookies. |
-    | `SIGNING_KEY` | A base64 encoded ECDSA private key using the prime256v1 curve. Used for signing JWT tokens. |
+    | `SIGNING_KEY` | A base64 encoded ECDSA private key using the prime256v1 curve. Organizations created before each had its own key sign their JWTs with it. A super admin who changes the algorithm in Settings › Signing key gives their organization its own key, and this one signs only its Google Cloud tokens. |
 
     The following example shows how to generate these values and create the secret using kubectl:
 
@@ -74,7 +74,7 @@ Instructions for running self hosted install of Devhub/QueryDesk. Currently only
     helm install devhub devhub/devhub \
       --set devhub.host=devhub.example.com \
       --set postgresql.enabled=true \
-      --version 3.1.2 \
+      --version 3.2.0 \
       --namespace devhub \
       --create-namespace
     ```
@@ -107,7 +107,7 @@ Instructions for running self hosted install of Devhub/QueryDesk. Currently only
     ```bash
     helm install devhub devhub/devhub \
       --set devhub.host=devhub.example.com \
-      --version 3.1.2 \
+      --version 3.2.0 \
       --namespace devhub \
       --create-namespace
     ```
@@ -150,9 +150,13 @@ missing the settings are ignored.
 | `OIDC_CLIENT_SECRET` | The client secret issued by your identity provider. |
 | `OIDC_GROUPS_CLAIM` | Optional. The claim listing a user's groups, which Devhub turns into managed roles. Defaults to `roles`. |
 | `OIDC_SCOPES` | Optional. Space-separated scopes requested at login. Must always include `openid`. Defaults to `openid email`. |
+| `OIDC_JIT_MEMBERSHIP` | Optional. `true` adds anyone who signs in through your identity provider as a member with no roles, taking a seat. Defaults to off. |
 
 When the required keys are set they take precedence over anything configured in the app, and the OIDC
-settings page becomes read-only so it is clear the values are managed by the helm chart.
+settings page becomes read-only so it is clear the values are managed by the helm chart. A provider set
+here signs users in as soon as the install starts; a provider saved in the app waits for a passing test
+sign-in. Select **Test sign-in** in **Settings > OIDC** to check the chart's provider without signing anyone
+in, and before you verify an email domain.
 
 Configure your identity provider with a redirect URI of `https://devhub.example.com/auth/oidc/callback`.
 
@@ -167,6 +171,8 @@ There is no standard claim for group membership, so which one to read depends on
 
 The values of the claim are used as role names, and the roles they create are managed by the identity
 provider: a user who is no longer in a group loses the matching role the next time they log in.
+
+While SCIM provisioning is on (Settings > OIDC), your directory's groups set managed roles and sign-in no longer reads the group claim.
 
 Devhub only receives a user's name if `profile` is among the requested scopes, so set `OIDC_SCOPES` to
 `openid email profile` if you want names rather than just email addresses.
@@ -189,7 +195,6 @@ It is installed in the destination network with its own chart, [devhub-tunnel](.
 | devhub.database.ssl.clientCertSecret | string | `""` | Secret name that contains the database client cert. Must have both `tls.crt` and `tls.key`. |
 | devhub.database.ssl.mode | string | `"disabled"` | Use `require` or `verify` to enable SSL. Disabled by default. |
 | devhub.host | string | `"devhub.example.com"` | The hostname of your devhub instance. |
-| devhub.proxy.tls.secret | string | `""` | Secret name that contains the TLS certs to be served by the proxy. Must have both `tls.crt` and `tls.key`. |
 | devhub.secret | string | `"config"` | Secret name that contains the application config. See full docs for required keys. |
 | extraEnvVars | list | `[]` |  |
 | image.pullPolicy | string | `"IfNotPresent"` |  |
@@ -227,6 +232,7 @@ It is installed in the destination network with its own chart, [devhub-tunnel](.
 | serviceAccount.annotations | object | `{}` |  |
 | serviceAccount.create | bool | `true` |  |
 | serviceAccount.name | string | `""` |  |
+| terminationGracePeriodSeconds | int | `150` | Seconds a stopping pod gets to finish what it is running, such as a plan, an apply or a state unlock. Keep it above Oban's 2 minute shutdown grace period. |
 | tolerations | list | `[]` |  |
 
 ----------------------------------------------

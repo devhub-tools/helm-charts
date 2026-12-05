@@ -24,6 +24,9 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "Devhub.serviceAccountName" . }}
+      # longer than Oban's shutdown_grace_period, so running jobs finish before the pod is killed.
+      # The default covers an upgrade with --reuse-values from a chart that had no such value.
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 150 }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
@@ -35,9 +38,6 @@ spec:
           ports:
             - name: http
               containerPort: 4000
-              protocol: TCP
-            - name: postgres-proxy
-              containerPort: 54320
               protocol: TCP
           livenessProbe:
             httpGet:
@@ -79,14 +79,6 @@ spec:
             - name: AUTH_GROUPS_HEADER
               value: {{ . | quote }}
             {{- end }}
-            {{- with .Values.devhub.proxy.command }}
-            - name: PROXY_COMMAND
-              value: {{ . | quote }}
-            {{- end }}
-            {{- with .Values.devhub.proxy.instructions }}
-            - name: PROXY_INSTRUCTIONS
-              value: {{ . | quote }}
-            {{- end }}
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -112,11 +104,6 @@ spec:
           {{- with .Values.devhub.database.ssl.clientCertSecret }}
           - name: database-client-cert
             mountPath: "/etc/secrets/client-cert"
-            readOnly: true
-          {{- end }}
-          {{- with .Values.devhub.proxy.tls.secret }}
-          - name: proxy-tls
-            mountPath: "/etc/secrets/proxy"
             readOnly: true
           {{- end }}
       initContainers:
@@ -162,11 +149,6 @@ spec:
       {{- end }}
       {{- with .Values.devhub.database.ssl.clientCertSecret }}
       - name: database-client-cert
-        secret:
-          secretName: {{ . }}
-      {{- end }}
-      {{- with .Values.devhub.proxy.tls.secret }}
-      - name: proxy-tls
         secret:
           secretName: {{ . }}
       {{- end }}

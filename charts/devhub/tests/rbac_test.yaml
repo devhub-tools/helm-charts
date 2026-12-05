@@ -9,3 +9,13 @@ tests:
   - it: should render rbac
     asserts:
       - matchSnapshot: {}
+
+  - it: should let Devhub read a Job back
+    documentIndex: 0
+    asserts:
+      - contains:
+          path: rules
+          content:
+            apiGroups: ["batch"]
+            resources: ["jobs"]
+            verbs: ["create", "delete", "get"]

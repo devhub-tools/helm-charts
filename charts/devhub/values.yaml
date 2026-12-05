@@ -30,13 +30,6 @@ devhub:
       # -- Secret name that contains the database client cert. Must have both `tls.crt` and `tls.key`.
       clientCertSecret: ""
 
-  proxy:
-    # command: ""
-    # instructions: ""
-    tls:
-      # -- Secret name that contains the TLS certs to be served by the proxy. Must have both `tls.crt` and `tls.key`.
-      secret: ""
-
 image:
   repository: ghcr.io/devhub-tools/devhub
   pullPolicy: IfNotPresent
@@ -122,6 +115,9 @@ serviceAccount:
   name: ""
 
 podAnnotations: {}
+
+# -- Seconds a stopping pod gets to finish what it is running, such as a plan, an apply or a state unlock. Keep it above Oban's 2 minute shutdown grace period.
+terminationGracePeriodSeconds: 150
 
 podSecurityContext: {}
   # fsGroup: 2000

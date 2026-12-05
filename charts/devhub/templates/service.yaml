@@ -13,8 +13,4 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
-    - port: 5432
-      targetPort: postgres-proxy
-      protocol: TCP
-      name: postgres-proxy
   selector: {{- include "Devhub.selectorLabels" . | nindent 4 }}

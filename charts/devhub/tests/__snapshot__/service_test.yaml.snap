@@ -9,8 +9,8 @@ should create service by default:
         app.kubernetes.io/instance: devhub
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: devhub
-        app.kubernetes.io/version: v3.1.2
-        helm.sh/chart: devhub-3.1.2
+        app.kubernetes.io/version: v3.2.0
+        helm.sh/chart: devhub-3.2.0
       name: devhub
     spec:
       ports:
@@ -18,10 +18,6 @@ should create service by default:
           port: 80
           protocol: TCP
           targetPort: http
-        - name: postgres-proxy
-          port: 5432
-          protocol: TCP
-          targetPort: postgres-proxy
       selector:
         app.kubernetes.io/instance: devhub
         app.kubernetes.io/name: devhub
